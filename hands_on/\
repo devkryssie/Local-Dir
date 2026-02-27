@@ -1,0 +1,153 @@
+'''
+Task: Build a Jos Market Produce API
+Project Overview
+Create a simple API for managing a produce market in Jos, Nigeria. Vendors can list their farm produce, and buyers can browse and place orders.
+Data Models (Pydantic)
+1. Vendor
+
+id: int
+name: str (e.g., "Malam Audu", "Mama Grace")
+market_location: str (Terminus, Katako, Bukuru, Farin Gada, Building Materials)
+phone: str
+created_at: datetime
+
+2. Produce
+
+id: int
+vendor_id: int
+name: str (e.g., "Irish Potato", "Tomatoes", "Carrots", "Cabbage")
+quantity_kg: float (in kilograms)
+price_per_kg: float (in Naira)
+category: str (Vegetables, Fruits, Grains, Tubers)
+is_available: bool
+
+3. Order
+
+id: int
+produce_id: int
+buyer_name: str
+buyer_phone: str
+produce_name: str
+quantity_kg: float
+total_price: float
+delivery_area: str (Rayfield, Bukuru, Terminus, Jos South, etc.)
+status: str (pending, confirmed, delivered)
+order_date: datetime
+
+
+Required Endpoints
+Vendors
+
+POST /vendors - Register new vendor
+GET /vendors - Get all vendors
+GET /vendors/{id} - Get vendor with their produce
+PUT /vendors/{id} - Update vendor info
+DELETE /vendors/{id} - Remove vendor
+
+Produce
+
+POST /produce - Add new produce item
+GET /produce - Get all produce with filtering and sorting
+GET /produce/{id} - Get specific produce details
+PUT /produce/{id} - Update produce item
+PATCH /produce/{id}/stock - Update quantity available
+DELETE /produce/{id} - Remove produce
+
+Orders
+
+POST /orders - Place new order
+GET /orders - Get all orders with filtering
+GET /orders/{id} - Get order details
+PATCH /orders/{id}/status - Update order status
+DELETE /orders/{id} - Cancel order
+
+
+Filtering & Sorting Requirements
+GET /produce should support:
+Filtering:
+
+category: Filter by category (Vegetables, Fruits, Grains, Tubers)
+vendor_id: Filter by vendor
+market_location: Filter by market location
+max_price: Show produce with price_per_kg <= value
+available_only: Show only available items (true/false)
+search: Search in produce name
+
+Sorting:
+
+sort_by: name, price_per_kg, quantity_kg
+order: asc or desc (default: asc)
+'''
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from datetime import datetime
+from typing import Optional, Dict, List
+app = FastAPI()
+class VendorCreate(BaseModel):
+    id:int
+    name: str
+    market_location: str
+    phone: str
+    created_at:datetime
+'''    
+class Vendor(VendorCreate):
+    id:int
+    created_at:datetime
+'''
+class Database(BaseModel):
+    def __init__(self):
+        self.vendors:Dict[int,VendorCreate] = {}
+        self._id = 1
+    def add_vendor(self, vendor:VendorCreate):
+        
+        self.vendors[self.vendor_id] = vendor
+        self.vendor_id += 1
+        
+    def get_all_vendors(self):
+        return self.vendors
+    def get_vendors(self, vendor_id: int):
+        if vendor_id not in self.vendors:
+            raise HTTPException(status_code=404, detail="vendor not found")
+        return self.vendors[vendor_id]
+    def update_vendor(self, vendor_id: int, new_vendor: VendorCreate):
+        if vendor_id not in self.vendors:
+            raise HTTPException(status_code=404, detail="vendor not found")
+        self.vendors[vendor_id] = new_vendor
+    def delete_vendor(self, vendor_id:int):
+        if vendor_id not in self.vendors:
+            raise HTTPException(status_code=404, detail="vendor not found")
+        del self.vendors[vendor_id]
+db_instance = Database()
+@app.get("/")
+def index():
+    return {
+    "message":"Welcome to our Market Place"
+    }
+@app.post("/vendors",status_code=status.HTTP_201_CREATED)    
+def add_vendor(vendor:VendorCreate):
+     if not vendor.name or not vendor.market_location:
+          raise HTTPException(
+              status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+              detail="All fields are required")
+
+     db_instance.add_vendor(vendor)
+     return {
+         "success": True,
+         "data": vendor,
+         "message": "vendor created successfully"
+     }
+@app.get("/vendors")
+def get_vendors(self, vendor_id: int):
+    vendors = db.get_vendors()
+    return {"message": "vendors retrieved successfully", "data": vendors}
+@app.put("/vendors{vendor_id}")
+def update_vendor(vendor_id:int, new_vendor:VendorCreate):
+    db.update_vendor(vendor_id, new_vendor)
+    return {
+        "success": True,
+        "data": new_vendor,
+        "message": "vendor updated successfully"
+@app.delete("/vendors/{vendor_id}", HTTP_204_NO_CONTENT)
+def remove_vendor(vendor_id)
+    db.delete_vendor(vendor_id)
+    return {"message": "vendor removed successfully"}

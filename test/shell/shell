@@ -1,0 +1,4 @@
+mkdir test
+touch sample.sh
+echo hello world 
+cd test
